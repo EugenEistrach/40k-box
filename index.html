@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<title>40k-Box Probierfeld</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Interaktiver 3D-Probeaufbau einer flachen, 3D-gedruckten Warhammer-40k-Box mit Schiebedeckel. Tokens in echter Größe, 16-mm-Würfel und ein Maßband liegen mit Physik in den Fächern; man kann Teile ziehen, die Box schütteln, umdrehen und Abstände messen. Sieht aus wie eine Box auf einer grünen Schneidematte. Auch: Tokenbox, Würfelbox, Box-Organizer, Sandbox.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-screen workbench. 3D stage left (top on phones), spec sheet right (below on phones). */
+:root {
+  --bg: #eef0ec;
+  --panel: #f8f9f6;
+  --ink: #1b1d1a;
+  --muted: #5d625a;
+  --line: #d5d9d1;
+  --accent: #b8291c;
+  --accent-ink: #ffffff;
+  --ok: #2f7d4f;
+  --warn: #b8291c;
+  --chip: #e3e7df;
+  --mat: #2f6b4f;
+  --mat-line: #4f8f6f;
+  --mat-major: #8cc4a6;
+  --font-display: "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141613; --panel: #1b1e1a; --ink: #e8ebe4; --muted: #9aa294; --line: #2e332c;
+  --accent: #e0483a; --accent-ink: #ffffff; --ok: #5fbf86; --warn: #ff6a5c; --chip: #262a24;
+  --mat: #1d4434; --mat-line: #2f6450; --mat-major: #5a9c7c; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #141613; --panel: #1b1e1a; --ink: #e8ebe4; --muted: #9aa294; --line: #2e332c;
+  --accent: #e0483a; --accent-ink: #ffffff; --ok: #5fbf86; --warn: #ff6a5c; --chip: #262a24;
+  --mat: #1d4434; --mat-line: #2f6450; --mat-major: #5a9c7c; color-scheme: dark; }
+
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 14px; line-height: 1.45; overflow: hidden; }
+.app { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 360px; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+#c { display: block; width: 100%; height: 100%; touch-action: none; }
+.panel { min-width: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line);
+  padding-block: 20px 28px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 20px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: .01em; margin: 0; text-wrap: balance; text-transform: uppercase; }
+h2 { font-family: var(--font-display); font-weight: 600; font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+p { margin: 0; max-width: 62ch; }
+.lede { color: var(--muted); }
+section { display: flex; flex-direction: column; gap: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td, th { text-align: left; padding: 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); }
+td.n, th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 8px; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+label { font-size: 13px; }
+input[type="range"] { accent-color: var(--accent); flex: 1; min-width: 120px; }
+select { font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); max-width: 100%; }
+button { font: inherit; font-size: 13px; font-weight: 500; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--chip); font-size: 12.5px; font-weight: 500; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.chip.warn { color: var(--warn); }
+.chip.warn::before { background: var(--warn); }
+.toolbar { position: absolute; left: max(12px, env(safe-area-inset-left, 0px)); right: 12px; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--line); backdrop-filter: blur(6px); }
+.toolbar .lidctl { display: flex; align-items: center; gap: 8px; flex: 1 1 220px; min-width: 0; }
+.toolbar .lidctl span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.hud { position: absolute; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); right: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
+.mlabel { position: absolute; transform: translate(-50%, -130%); padding: 3px 8px; border-radius: 6px; background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-size: 13px; pointer-events: none; white-space: nowrap; }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+.hint { font-size: 12.5px; color: var(--muted); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+@media (max-width: 820px) {
+  body { overflow: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: 62vh auto; }
+  .stage { height: 62vh; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .toolbar { bottom: 8px; left: max(8px, env(safe-area-inset-left, 0px)); right: 8px; gap: 6px; padding: 6px 8px; }
+  .toolbar button { padding: 6px 9px; font-size: 12.5px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="c" aria-label="3D-Ansicht der Box"></canvas>
+    <div class="hud"><span class="chip" id="lidChip">Deckel zu, eingerastet</span><span class="chip" id="fitChip">Passt in die Tasche</span></div>
+    <div class="mlabel" id="mlabel" hidden></div>
+    <div id="loading">Lade Modelle …</div>
+    <div class="toolbar" role="toolbar" aria-label="Box bedienen">
+      <div class="lidctl"><span>Deckel</span><input type="range" id="lid" min="0" max="100" value="0" aria-label="Deckel öffnen in Prozent"><span class="mono" id="lidPct">zu</span></div>
+      <button id="shake" class="primary">Schütteln</button>
+      <button id="flip">Kopfüber</button>
+      <button id="measure" aria-pressed="false">Messen</button>
+      <button id="ghost" aria-pressed="false">Deckel durchsichtig</button>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <header class="row" style="justify-content:space-between;align-items:flex-end">
+      <h1>40k-Box Probierfeld</h1>
+    </header>
+    <p class="lede">Neue flache Box für Nicos Taschenfach. Box, Tokens, Würfel und Maßband haben echte Maße. Teile mit der Maus oder dem Finger herumziehen, Box schütteln oder umdrehen, mit „Messen“ zwei Punkte anklicken.</p>
+
+    <section>
+      <h2>Passt sie ins Fach?</h2>
+      <table>
+        <tr><th>Fach in der Tasche</th><td class="n">180 × 240 × 30 mm</td></tr>
+        <tr><th>Box außen, Deckel zu</th><td class="n">176 × 236 × 29 mm</td></tr>
+        <tr><th>Luft</th><td class="n">2 mm je Seite, 1 mm oben</td></tr>
+        <tr><th>Fachtiefe innen</th><td class="n">25,3 mm</td></tr>
+      </table>
+      <label class="row"><input type="checkbox" id="showPocket" checked> Taschenfach als Rahmen zeigen</label>
+    </section>
+
+    <section>
+      <h2>Inhalt</h2>
+      <div class="row"><label for="dice">Würfel pro Fach</label><input type="range" id="dice" min="0" max="60" value="36"><span class="mono" id="diceN">36</span></div>
+      <div class="row"><label for="tape">Maßband</label>
+        <select id="tape">
+          <option value="citadel">Citadel 3 m · 75 × 60 × 30 mm</option>
+          <option value="flat" selected>Flaches 2 m · 60 × 55 × 20 mm</option>
+          <option value="none">keins</option>
+        </select></div>
+      <label class="row"><input type="checkbox" id="wounds"> 10 Wundmarker ins Extrafach</label>
+      <div class="row"><button id="refill">Neu einfüllen</button><span class="hint">öffnet den Deckel und kippt alles neu ein</span></div>
+    </section>
+
+    <section>
+      <h2>Fächer</h2>
+      <table id="comp"><thead><tr><th>Fach</th><th class="n">Innen</th><th class="n">Drin</th></tr></thead><tbody></tbody></table>
+      <p class="hint">Tokens: 25 mm rund, 2,5 mm dick, also 25 mm für einen Stapel von 10. Jedes Tokenfach hat unten ein Loch zum Hochdrücken. Würfel: 16 mm.</p>
+    </section>
+
+    <section>
+      <h2>Deckel</h2>
+      <p>Schiebedeckel in schrägen Schienen, kann nicht nach oben abheben. Vorn rastet eine kleine Nase in eine Kerbe ein. Sie reibt nur auf den letzten 2 bis 3 mm, danach gleitet der Deckel frei. Drei Rillen vorn zum Aufziehen.</p>
+    </section>
+
+    <section>
+      <h2>Druck auf dem A1</h2>
+      <table>
+        <tr><th><span class="swatch" style="background:#222327"></span>Box, schwarz</th><td class="n">4 h 6 min · 164 g</td></tr>
+        <tr><th><span class="swatch" style="background:#c12e1f"></span>Deckel, rot</th><td class="n">1 h 49 min · 89 g</td></tr>
+      </table>
+    </section>
+
+    <p class="hint">Bedienen: Ziehen auf freier Fläche dreht die Ansicht, Mausrad oder zwei Finger zoomen, Würfel und Tokens kann man greifen und verschieben.</p>
+  </aside>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "cannon-es": "https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as CANNON from 'cannon-es';
+
+// ---------- box numbers (mm, box frame: x width, y length from the lid end, z up) ----------
+const MM = 0.1;                       // world unit = 1 cm
+const BW = 176, BL = 236, BH = 29, FLOOR = 1.2, TOPDIV = 26.5, LIDB = 26.8, FRONT_TOP = 26.55, LID_LEN = 234.2;
+const COMP = [
+  ['Battle-shock', 4.0, 4.0, 29.8, 29.8], ['Doing Action', 4.0, 32.886, 29.8, 58.686], ['+1 Attack', 4.0, 61.771, 29.8, 87.571],
+  ['+1 Wound', 4.0, 90.657, 29.8, 116.457], ['+1 Hit', 4.0, 119.543, 29.8, 145.343], ['Singular Purpose 1', 4.0, 148.429, 29.8, 174.229],
+  ['Singular Purpose 2', 4.0, 177.314, 29.8, 203.114], ['Singular Purpose 3', 4.0, 206.2, 29.8, 232.0],
+  ['Maßband', 31.4, 4.0, 111.4, 70.0], ['Extrafach', 113.0, 4.0, 172.0, 70.0], ['Würfel 1', 31.4, 71.6, 100.9, 232.0], ['Würfel 2', 102.5, 71.6, 172.0, 232.0],
+];
+const FILLET = { 'Maßband': 4, 'Extrafach': 6, 'Würfel 1': 10, 'Würfel 2': 10 };
+const W = (bx, by, bz) => new THREE.Vector3((bx - BW / 2) * MM, bz * MM, -(by - BL / 2) * MM);
+const toLocal = v => ({ x: v.x / MM + BW / 2, y: BL / 2 - v.z / MM, z: v.y / MM });
+
+// ---------- renderer ----------
+const stage = document.getElementById('stage'), canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 500);
+camera.position.set(14, 30, 30);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.8, 0); controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 8; controls.maxDistance = 90;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445544, 1.25));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(18, 40, 22); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 }); sun.shadow.bias = -0.0004;
+scene.add(sun);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// cutting mat with a real 1 cm grid
+const matTex = new THREE.CanvasTexture(document.createElement('canvas'));
+function drawMat() {
+  const c = matTex.image; c.width = c.height = 1024; const g = c.getContext('2d');
+  g.fillStyle = css('--mat'); g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i <= 64; i++) { const p = i * 16; g.strokeStyle = i % 5 ? css('--mat-line') : css('--mat-major'); g.lineWidth = i % 5 ? 1 : 2;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, 1024); g.stroke(); g.beginPath(); g.moveTo(0, p); g.lineTo(1024, p); g.stroke(); }
+  matTex.needsUpdate = true;
+}
+drawMat(); matTex.colorSpace = THREE.SRGBColorSpace;
+const mat = new THREE.Mesh(new THREE.PlaneGeometry(64, 64), new THREE.MeshStandardMaterial({ map: matTex, roughness: 0.95 }));
+mat.rotation.x = -Math.PI / 2; mat.receiveShadow = true; scene.add(mat);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawMat);
+new MutationObserver(drawMat).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+// bag pocket outline 180 x 240 x 30
+const pocket = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(18, 3, 24)), new THREE.LineDashedMaterial({ color: 0xf2c94c, dashSize: 0.6, gapSize: 0.35 }));
+pocket.position.set(0, 1.5, 0); pocket.computeLineDistances(); scene.add(pocket);
+
+// ---------- physics ----------
+const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -981, 0) });
+world.allowSleep = true; world.solver.iterations = 18;
+world.defaultContactMaterial.friction = 0.35; world.defaultContactMaterial.restitution = 0.12;
+const ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0); world.addBody(ground);
+
+const boxBody = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC });
+const lidBody = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC });
+function addBox(body, x0, y0, z0, x1, y1, z1) {
+  const c = W((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  body.addShape(new CANNON.Box(new CANNON.Vec3((x1 - x0) / 2 * MM, (z1 - z0) / 2 * MM, (y1 - y0) / 2 * MM)), new CANNON.Vec3(c.x, c.y, c.z));
+}
+addBox(boxBody, 0, 0, -2, BW, BL, FLOOR);
+addBox(boxBody, 0, 0, 0, 4, BL, BH); addBox(boxBody, BW - 4, 0, 0, BW, BL, BH);
+addBox(boxBody, 0, BL - 4, 0, BW, BL, BH); addBox(boxBody, 0, 0, 0, BW, 4, FRONT_TOP);
+const T = 1.6;
+for (const [, x0, y0, x1, y1] of COMP) {
+  addBox(boxBody, x0 - T, y0 - T, FLOOR, x0, y1 + T, TOPDIV); addBox(boxBody, x1, y0 - T, FLOOR, x1 + T, y1 + T, TOPDIV);
+  addBox(boxBody, x0 - T, y0 - T, FLOOR, x1 + T, y0, TOPDIV); addBox(boxBody, x0 - T, y1, FLOOR, x1 + T, y1 + T, TOPDIV);
+}
+// rounded bottoms as 3 flat steps per edge, so dice rest where the printed fillet is
+const m4 = new THREE.Matrix4(), q3 = new THREE.Quaternion();
+for (const [name, x0, y0, x1, y1] of COMP) {
+  const r = FILLET[name]; if (!r) continue;
+  const sides = [
+    { u: new THREE.Vector3(1, 0, 0), e: new THREE.Vector3(0, 0, -1), len: y1 - y0, at: (d, h) => W(x0 + d, (y0 + y1) / 2, FLOOR + h) },
+    { u: new THREE.Vector3(-1, 0, 0), e: new THREE.Vector3(0, 0, -1), len: y1 - y0, at: (d, h) => W(x1 - d, (y0 + y1) / 2, FLOOR + h) },
+    { u: new THREE.Vector3(0, 0, -1), e: new THREE.Vector3(1, 0, 0), len: x1 - x0, at: (d, h) => W((x0 + x1) / 2, y0 + d, FLOOR + h) },
+    { u: new THREE.Vector3(0, 0, 1), e: new THREE.Vector3(1, 0, 0), len: x1 - x0, at: (d, h) => W((x0 + x1) / 2, y1 - d, FLOOR + h) },
+  ];
+  const P = a => [r - r * Math.cos(a), r - r * Math.sin(a)];
+  for (const s of sides) for (let i = 0; i < 3; i++) {
+    const [da, ha] = P(i * Math.PI / 6), [db, hb] = P((i + 1) * Math.PI / 6);
+    const td = db - da, th = hb - ha, L = Math.hypot(td, th);
+    const md = (da + db) / 2, mh = (ha + hb) / 2; let nd = r - md, nh = r - mh; const nl = Math.hypot(nd, nh); nd /= nl; nh /= nl;
+    const up = new THREE.Vector3(0, 1, 0);
+    const t = s.u.clone().multiplyScalar(td / L).addScaledVector(up, th / L), n = s.u.clone().multiplyScalar(nd).addScaledVector(up, nh);
+    const e = s.e.clone(); m4.makeBasis(e, t, n); if (m4.determinant() < 0) { e.negate(); m4.makeBasis(e, t, n); }
+    q3.setFromRotationMatrix(m4);
+    const c = s.at(md - nd * 0.4, mh - nh * 0.4);
+    boxBody.addShape(new CANNON.Box(new CANNON.Vec3((s.len / 2 - 1) * MM, L / 2 * MM, 0.4 * MM)), new CANNON.Vec3(c.x, c.y, c.z), new CANNON.Quaternion(q3.x, q3.y, q3.z, q3.w));
+  }
+}
+addBox(lidBody, 4, 0, LIDB, BW - 4, LID_LEN, BH);
+world.addBody(boxBody); world.addBody(lidBody);
+
+// ---------- meshes ----------
+const loader = new STLLoader();
+const loadGeo = url => new Promise((res, rej) => loader.load(url, g => {
+  g.rotateX(-Math.PI / 2); g.scale(MM, MM, MM); g.computeVertexNormals(); res(g); }, undefined, rej));
+const boxPivot = new THREE.Group(); scene.add(boxPivot);
+const lidPivot = new THREE.Group(); scene.add(lidPivot);
+const black = new THREE.MeshStandardMaterial({ color: 0x232427, roughness: 0.62, metalness: 0.02 });
+const lidMat = new THREE.MeshStandardMaterial({ color: 0xc12e1f, roughness: 0.55, transparent: true, opacity: 1 });
+const redText = new THREE.MeshStandardMaterial({ color: 0xd1301f, roughness: 0.5 });
+const dyn = []; // {body, obj, kind}
+let tokenGeo, textGeo = {}, woundGeo;
+
+function dieMaterials(color, pip) {
+  const faces = [[1], [2], [3], [4], [5], [6]], pos = {
+    1: [[.5, .5]], 2: [[.27, .27], [.73, .73]], 3: [[.25, .25], [.5, .5], [.75, .75]], 4: [[.27, .27], [.73, .27], [.27, .73], [.73, .73]],
+    5: [[.27, .27], [.73, .27], [.5, .5], [.27, .73], [.73, .73]], 6: [[.27, .25], [.73, .25], [.27, .5], [.73, .5], [.27, .75], [.73, .75]] };
+  const order = [1, 6, 2, 5, 3, 4];
+  return order.map(n => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.fillStyle = color; g.fillRect(0, 0, 64, 64); g.fillStyle = pip;
+    for (const [x, y] of pos[n]) { g.beginPath(); g.arc(x * 64, y * 64, 6.2, 0, Math.PI * 2); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 }); });
+}
+const DIE_STYLES = [['#1e7f8f', '#f4f1e8'], ['#2747c9', '#f4f1e8'], ['#efece4', '#1c1c1c'], ['#3b9e72', '#f4f1e8'], ['#e0a434', '#1c1c1c'], ['#14385f', '#f2d36b']].map(([a, b]) => dieMaterials(a, b));
+const dieGeo = new RoundedBoxGeometry(1.6, 1.6, 1.6, 3, 0.17);
+
+function labelDisc(text) {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#d1301f'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const [a, b] = text.split(' '), big = a.length <= 3;
+  g.font = `700 ${big ? 46 : 30}px "Saira Condensed", Arial Narrow, sans-serif`; g.fillText(a, 64, big ? 46 : 52);
+  g.font = `600 ${big ? 34 : 26}px "Saira Condensed", Arial Narrow, sans-serif`; g.fillText(b, 64, big ? 86 : 80);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.CircleGeometry(1.0, 32), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.6 }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.127; return m;
+}
+
+function makeToken(kind) {
+  const g = new THREE.Group();
+  const col = { 'sp-red': 0xc12e1f, 'sp-white': 0xefece4, 'sp-blue': 0x24409a }[kind] ?? 0x232427;
+  const base = new THREE.Mesh(tokenGeo, new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 })); base.castShadow = base.receiveShadow = true; g.add(base);
+  if (kind === 'battle') g.add(labelDisc('BATTLE SHOCKED'));
+  if (kind === 'doing') g.add(labelDisc('DOING ACTION'));
+  if (kind.startsWith('+1')) g.add(labelDisc(kind));
+  return g;
+}
+
+// ---------- spawning ----------
+const boxPose = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+function clearDyn() { for (const d of dyn) { world.removeBody(d.body); scene.remove(d.obj); } dyn.length = 0; }
+function addDyn(body, obj, kind) { world.addBody(body); scene.add(obj); dyn.push({ body, obj, kind }); obj.traverse(o => { o.userData.dyn = dyn[dyn.length - 1]; }); }
+
+function spawnTokens() {
+  const plan = [['battle', 10], ['doing', 10], ['+1 ATK', 5], ['+1 WND', 5], ['+1 HIT', 5], ['sp-red', 2], ['sp-white', 2], ['sp-blue', 2]];
+  plan.forEach(([kind, n], i) => {
+    const [, x0, y0, x1, y1] = COMP[i];
+    for (let k = 0; k < n; k++) {
+      const b = new CANNON.Body({ mass: 2, shape: new CANNON.Cylinder(1.25, 1.25, 0.25, 18), allowSleep: true, sleepSpeedLimit: 0.8 });
+      const p = W((x0 + x1) / 2 + (Math.random() - .5) * 0.3, (y0 + y1) / 2 + (Math.random() - .5) * 0.3, FLOOR + 1.25 + k * 2.55);
+      b.position.set(p.x, p.y, p.z); b.quaternion.setFromEuler(0, Math.random() * 6.28, 0);
+      addDyn(b, makeToken(kind), 'token');
+    }
+  });
+}
+function spawnDice(n) {
+  for (const ci of [10, 11]) {
+    const [, x0, y0, x1, y1] = COMP[ci];
+    const cols = 4, rows = Math.floor((y1 - y0) / 16.2), sx = (x1 - x0) / cols, sy = (y1 - y0) / rows;
+    for (let k = 0; k < n; k++) {
+      const layer = Math.floor(k / (cols * rows)), j = k % (cols * rows);
+      const bx = x0 + sx / 2 + (j % cols) * sx + (Math.random() - .5) * 0.3, by = y0 + sy / 2 + Math.floor(j / cols) * sy + (Math.random() - .5) * 0.3;
+      const p = W(bx, by, FLOOR + 8.6 + layer * 17 + Math.random() * 0.4);
+      const b = new CANNON.Body({ mass: 4, shape: new CANNON.Box(new CANNON.Vec3(0.8, 0.8, 0.8)), allowSleep: true, sleepSpeedLimit: 1.2 });
+      const r90 = () => Math.floor(Math.random() * 4) * Math.PI / 2;
+      b.position.set(p.x, p.y, p.z); b.quaternion.setFromEuler(r90(), (Math.random() - .5) * 0.12, r90());
+      const m = new THREE.Mesh(dieGeo, DIE_STYLES[(k * 7 + ci) % DIE_STYLES.length]); m.castShadow = m.receiveShadow = true;
+      addDyn(b, m, 'die');
+    }
+  }
+}
+const TAPES = { citadel: [75, 60, 30], flat: [60, 55, 20] };
+function spawnTape(kind) {
+  if (!TAPES[kind]) return;
+  const [lx, ly, lz] = TAPES[kind], [, x0, y0, x1, y1] = COMP[8];
+  const b = new CANNON.Body({ mass: 60, shape: new CANNON.Box(new CANNON.Vec3(lx / 2 * MM, lz / 2 * MM, ly / 2 * MM)), allowSleep: true });
+  const p = W((x0 + x1) / 2, (y0 + y1) / 2, FLOOR + lz / 2 + 0.5); b.position.set(p.x, p.y, p.z);
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new RoundedBoxGeometry(lx * MM, lz * MM, ly * MM, 3, Math.min(lz, 12) * MM * 0.35), new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.7 }));
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(ly * 0.36 * MM, ly * 0.36 * MM, 0.04, 40), new THREE.MeshStandardMaterial({ color: 0xf0c02e, roughness: 0.45 }));
+  face.position.y = lz / 2 * MM + 0.005; const hook = new THREE.Mesh(new THREE.BoxGeometry(0.2, lz * 0.6 * MM, 1.6), new THREE.MeshStandardMaterial({ color: 0xf0c02e }));
+  hook.position.set(lx / 2 * MM + 0.1, 0, 0); body.castShadow = true; g.add(body, face, hook);
+  addDyn(b, g, 'tape');
+}
+function spawnWounds() {
+  const [, x0, y0, x1, y1] = COMP[9];
+  for (let k = 0; k < 10; k++) {
+    const b = new CANNON.Body({ mass: 3, shape: new CANNON.Box(new CANNON.Vec3(3.35 / 2, 0.25, 1.25)), allowSleep: true });
+    const p = W(x0 + (x1 - x0) / 2, y0 + (k < 5 ? 16 : 48), FLOOR + 3 + (k % 5) * 5.3); b.position.set(p.x, p.y, p.z);
+    b.quaternion.setFromEuler(0, Math.PI / 2, 0);
+    const m = new THREE.Mesh(woundGeo, new THREE.MeshStandardMaterial({ color: 0x232427, roughness: 0.6 })); m.castShadow = true;
+    const g = new THREE.Group(); g.add(m); addDyn(b, g, 'wound');
+  }
+}
+function refill() {
+  anim = null; boxPose.pos.set(0, 0, 0); boxPose.quat.identity();
+  lidTarget = LID_LEN + 10; lidOpen = lidTarget;
+  setKinematic(boxBody, boxPose.pos, boxPose.quat, true); syncLid(true);
+  clearDyn(); spawnTokens(); spawnDice(+document.getElementById('dice').value); spawnTape(document.getElementById('tape').value);
+  if (document.getElementById('wounds').checked) spawnWounds();
+  document.getElementById('lid').value = 100; settleClose = performance.now() + 2200;
+}
+
+// ---------- kinematic driving ----------
+let lidOpen = 0, lidTarget = 0, anim = null, settleClose = 0;
+const tmpQ = new CANNON.Quaternion(), axis = new CANNON.Vec3();
+function setKinematic(body, pos, quat, snap, dt = 1 / 240) {
+  if (snap) { body.position.set(pos.x, pos.y, pos.z); body.quaternion.set(quat.x, quat.y, quat.z, quat.w); body.velocity.setZero(); body.angularVelocity.setZero(); return; }
+  body.velocity.set((pos.x - body.position.x) / dt, (pos.y - body.position.y) / dt, (pos.z - body.position.z) / dt);
+  const tq = new CANNON.Quaternion(quat.x, quat.y, quat.z, quat.w); body.quaternion.conjugate(tmpQ); const d = tq.mult(tmpQ);
+  if (d.w < 0) { d.x = -d.x; d.y = -d.y; d.z = -d.z; d.w = -d.w; }
+  const [ax, ang] = d.toAxisAngle(axis);
+  if (ang < 1e-6) body.angularVelocity.setZero(); else body.angularVelocity.set(ax.x * ang / dt, ax.y * ang / dt, ax.z * ang / dt);
+}
+function lidPose() {
+  const off = new THREE.Vector3(0, 0, lidOpen * MM).applyQuaternion(boxPose.quat);
+  return { pos: boxPose.pos.clone().add(off), quat: boxPose.quat };
+}
+function syncLid(snap, dt) { const p = lidPose(); setKinematic(lidBody, p.pos, p.quat, snap, dt); }
+
+// how far the lid can close: anything sticking up above the lid line blocks it
+function lidLimit() {
+  let minOpen = 0;
+  for (const d of dyn) {
+    const a = d.body.aabb, top = a.upperBound.y / MM; if (top < LIDB - 0.15) continue;
+    const lo = toLocal({ x: a.lowerBound.x, y: 0, z: a.upperBound.z }), hi = toLocal({ x: a.upperBound.x, y: 0, z: a.lowerBound.z });
+    if (hi.x < 4 || lo.x > BW - 4 || hi.y < 0 || lo.y > BL) continue;
+    minOpen = Math.max(minOpen, LID_LEN - Math.max(lo.y, 0));
+  }
+  return Math.min(minOpen, LID_LEN + 10);
+}
+
+const lidInput = document.getElementById('lid'), lidPct = document.getElementById('lidPct'), lidChip = document.getElementById('lidChip');
+lidInput.addEventListener('input', () => { lidTarget = (+lidInput.value / 100) * (LID_LEN + 10); settleClose = 0; });
+function updateLidUi(blocked) {
+  const pct = Math.round(lidOpen / (LID_LEN + 10) * 100);
+  lidPct.textContent = pct <= 0 ? 'zu' : pct + ' %';
+  if (blocked) { lidChip.textContent = 'Etwas ragt über den Rand, Deckel geht nicht zu'; lidChip.classList.add('warn'); }
+  else if (lidOpen < 0.6) { lidChip.textContent = 'Deckel zu, eingerastet'; lidChip.classList.remove('warn'); }
+  else { lidChip.textContent = `Deckel ${pct} % offen`; lidChip.classList.remove('warn'); }
+}
+const fitChip = document.getElementById('fitChip');
+function updateFit() {
+  let over = 0;
+  for (const d of dyn) { if (d.kind !== 'tape') continue; over = Math.max(over, d.body.aabb.upperBound.y / MM - 30); }
+  if (over > 0.5 && !anim) { fitChip.textContent = `Maßband ragt ${over.toFixed(0)} mm über das Taschenfach`; fitChip.classList.add('warn'); }
+  else { fitChip.textContent = 'Passt in die Tasche'; fitChip.classList.remove('warn'); }
+}
+
+document.getElementById('shake').addEventListener('click', () => { if (anim) return; wakeAll(); anim = { type: 'shake', t: 0, dur: 1.6 }; });
+document.getElementById('flip').addEventListener('click', () => { if (anim) return; wakeAll(); anim = { type: 'flip', t: 0, dur: 5.2 }; });
+document.getElementById('refill').addEventListener('click', refill);
+document.getElementById('dice').addEventListener('input', e => { document.getElementById('diceN').textContent = e.target.value; });
+document.getElementById('dice').addEventListener('change', refill);
+document.getElementById('tape').addEventListener('change', refill);
+document.getElementById('wounds').addEventListener('change', refill);
+document.getElementById('showPocket').addEventListener('change', e => { pocket.visible = e.target.checked; });
+const ghostBtn = document.getElementById('ghost');
+ghostBtn.addEventListener('click', () => { const on = ghostBtn.getAttribute('aria-pressed') !== 'true'; ghostBtn.setAttribute('aria-pressed', on); lidMat.opacity = on ? 0.28 : 1; lidMat.depthWrite = !on; });
+function wakeAll() { for (const d of dyn) d.body.wakeUp(); }
+
+const ease = x => x < 0 ? 0 : x > 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * x);
+function animPose(a) {
+  const pos = new THREE.Vector3(), quat = new THREE.Quaternion();
+  if (a.type === 'shake') {
+    const env = Math.sin(Math.PI * a.t / a.dur);
+    pos.set(0.7 * env * Math.sin(2 * Math.PI * 5 * a.t), 0.25 * env * Math.abs(Math.sin(2 * Math.PI * 4 * a.t)), 0.5 * env * Math.sin(2 * Math.PI * 4.2 * a.t + 1));
+  } else {
+    const t = a.t, lift = 11 * (ease(t / 0.7) - ease((t - 4.5) / 0.7)), rot = Math.PI * (ease((t - 0.7) / 1.3) - ease((t - 3.2) / 1.3));
+    pos.set(0, lift, 0); quat.setFromAxisAngle(new THREE.Vector3(0, 0, 1), rot);
+    const pivot = new THREE.Vector3(0, 1.45, 0); pos.add(pivot.clone().sub(pivot.clone().applyQuaternion(quat)));
+  }
+  return { pos, quat };
+}
+
+// ---------- drag + measure ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let drag = null, measuring = false, mPts = [];
+const jointBody = new CANNON.Body({ mass: 0 }); jointBody.collisionFilterGroup = 0; jointBody.collisionFilterMask = 0; world.addBody(jointBody);
+const mGroup = new THREE.Group(); scene.add(mGroup);
+const mLabel = document.getElementById('mlabel'), measureBtn = document.getElementById('measure');
+measureBtn.addEventListener('click', () => { measuring = !measuring; measureBtn.setAttribute('aria-pressed', measuring); clearMeasure(); });
+function clearMeasure() { mPts = []; mGroup.clear(); mLabel.hidden = true; }
+function setNdc(e) { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+canvas.addEventListener('pointerdown', e => {
+  setNdc(e);
+  if (measuring) {
+    const hits = ray.intersectObjects([boxPivot, lidPivot, ...dyn.map(d => d.obj)], true); if (!hits.length) return;
+    if (mPts.length >= 2) clearMeasure();
+    const p = hits[0].point.clone(); mPts.push(p);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf2c94c, depthTest: false })); dot.renderOrder = 10; dot.position.copy(p); mGroup.add(dot);
+    if (mPts.length === 2) { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts), new THREE.LineBasicMaterial({ color: 0xf2c94c, depthTest: false })); l.renderOrder = 10; mGroup.add(l); mLabel.hidden = false; mLabel.textContent = (mPts[0].distanceTo(mPts[1]) / MM).toFixed(1) + ' mm'; }
+    return;
+  }
+  const hits = ray.intersectObjects(dyn.map(d => d.obj), true); if (!hits.length) return;
+  const d = hits[0].object.userData.dyn; if (!d) return;
+  controls.enabled = false; canvas.setPointerCapture(e.pointerId);
+  const hp = hits[0].point, b = d.body;
+  const local = b.quaternion.inverse().vmult(new CANNON.Vec3(hp.x - b.position.x, hp.y - b.position.y, hp.z - b.position.z));
+  jointBody.position.set(hp.x, hp.y, hp.z);
+  const c = new CANNON.PointToPointConstraint(b, local, jointBody, new CANNON.Vec3(0, 0, 0), 4000); world.addConstraint(c);
+  drag = { c, b, height: Math.max(hp.y, BH * MM + 1.5) }; b.wakeUp(); b.linearDamping = 0.6; b.angularDamping = 0.6;
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return; setNdc(e);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -drag.height), p = new THREE.Vector3();
+  if (ray.ray.intersectPlane(plane, p)) jointBody.position.set(p.x, p.y, p.z);
+});
+function endDrag() { if (!drag) return; world.removeConstraint(drag.c); drag.b.linearDamping = 0.01; drag.b.angularDamping = 0.01; drag = null; controls.enabled = true; }
+canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+addEventListener('keydown', e => { if (e.key === 'Escape') { clearMeasure(); endDrag(); } });
+
+// ---------- loop ----------
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage); resize();
+const STEP = 1 / 240; let acc = 0, last = performance.now();
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; acc += dt;
+  if (settleClose && now > settleClose) { settleClose = 0; lidTarget = 0; lidInput.value = 0; }
+  while (acc >= STEP) {
+    acc -= STEP;
+    if (anim) { anim.t += STEP; if (anim.t >= anim.dur) { anim = null; boxPose.pos.set(0, 0, 0); boxPose.quat.identity(); } else { const p = animPose(anim); boxPose.pos.copy(p.pos); boxPose.quat.copy(p.quat); } }
+    let blocked = false;
+    if (!anim) { const lim = lidLimit(); const want = Math.max(lidTarget, lim); blocked = lidTarget < lim - 0.5;
+      lidOpen += Math.sign(want - lidOpen) * Math.min(Math.abs(want - lidOpen), 320 * STEP); updateLidUi.blocked = blocked; }
+    setKinematic(boxBody, boxPose.pos, boxPose.quat, false, STEP); syncLid(false, STEP);
+    world.step(STEP);
+  }
+  updateLidUi(updateLidUi.blocked); updateFit();
+  boxPivot.position.copy(boxBody.position); boxPivot.quaternion.copy(boxBody.quaternion);
+  lidPivot.position.copy(lidBody.position); lidPivot.quaternion.copy(lidBody.quaternion);
+  for (const d of dyn) { d.obj.position.copy(d.body.position); d.obj.quaternion.copy(d.body.quaternion); }
+  if (mPts.length === 2) { const mid = mPts[0].clone().add(mPts[1]).multiplyScalar(0.5).project(camera);
+    mLabel.style.left = ((mid.x + 1) / 2 * stage.clientWidth) + 'px'; mLabel.style.top = ((1 - mid.y) / 2 * stage.clientHeight) + 'px'; }
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(tick);
+}
+
+// compartment table
+const contents = { 'Battle-shock': '10 Tokens', 'Doing Action': '10 Tokens', '+1 Attack': '5 Tokens', '+1 Wound': '5 Tokens', '+1 Hit': '5 Tokens',
+  'Singular Purpose 1': '2 rot', 'Singular Purpose 2': '2 weiß', 'Singular Purpose 3': '2 blau', 'Maßband': 'bis 20 mm dick', 'Extrafach': 'Wundmarker o. Ä.', 'Würfel 1': '≈ 40 × 16 mm', 'Würfel 2': '≈ 40 × 16 mm' };
+const tb = document.querySelector('#comp tbody');
+for (const [n, x0, y0, x1, y1] of COMP) { const tr = document.createElement('tr'); tr.innerHTML = `<td>${n}</td><td class="n">${(x1 - x0).toFixed(0)} × ${(y1 - y0).toFixed(0)}</td><td class="n">${contents[n]}</td>`; tb.appendChild(tr); }
+
+// tokens drawn at the real size: 25 mm round, 2.5 mm thick, small chamfer
+const tokProfile = [[0, -1.25], [11.6, -1.25], [12.5, -0.35], [12.5, 0.35], [11.6, 1.25], [0, 1.25]].map(([r, y]) => new THREE.Vector2(r * MM, y * MM));
+Promise.all([loadGeo('models/base.stl'), loadGeo('models/lid.stl')])
+  .then(([base, lid]) => {
+    const tok = new THREE.LatheGeometry(tokProfile, 48), wo = new RoundedBoxGeometry(3.35, 0.5, 2.5, 2, 0.08);
+    for (const g of [base, lid]) g.translate(-BW / 2 * MM, 0, BL / 2 * MM);
+    const bm = new THREE.Mesh(base, black); bm.castShadow = bm.receiveShadow = true; boxPivot.add(bm);
+    const lm = new THREE.Mesh(lid, lidMat); lm.castShadow = true; lidPivot.add(lm);
+    tokenGeo = tok; woundGeo = wo;
+    document.getElementById('loading').remove();
+    refill(); requestAnimationFrame(tick);
+  })
+  .catch(err => { document.getElementById('loading').textContent = 'Modelle konnten nicht geladen werden: ' + err.message; });
+</script>
+
+</html>
